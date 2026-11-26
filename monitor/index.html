@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f1ea" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#16130f" media="(prefers-color-scheme: dark)">
+<!-- Family logistics: reachable by link, but kept out of search results. -->
+<meta name="robots" content="noindex, nofollow">
+<title>Baby Monitor</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍼</text></svg>">
+<style>
+  :root {
+    --bg: #f6f1ea;
+    --card: #fffdf9;
+    --ink: #2a241d;
+    --muted: #7a6f62;
+    --line: #e7ded2;
+    --accent: #c2673f;
+    --feed: #c2673f;
+    --diaper: #4f7d8c;
+    --pump: #7c6aa6;
+    --nurse: #a8576f;
+    --warn-bg: #fbe9d7;
+    --warn-ink: #8a4a17;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #16130f;
+      --card: #211d18;
+      --ink: #f1e9df;
+      --muted: #a89c8d;
+      --line: #342e27;
+      --accent: #e08a5f;
+      --feed: #e08a5f;
+      --diaper: #7fb0bf;
+      --pump: #a996d4;
+      --nurse: #d68aa0;
+      --warn-bg: #3a2a1a;
+      --warn-ink: #f0bf8f;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.4 ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 40px; }
+
+  header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+  h1 { margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -0.02em; }
+  .age { color: var(--muted); font-size: 17px; margin-left: 6px; font-weight: 500; }
+  .updated { color: var(--muted); font-size: 13px; text-align: right; white-space: nowrap; }
+  .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #5aa36b; margin-right: 6px; vertical-align: 1px; }
+  .dot.off { background: #c98a3a; }
+
+  .banner { background: var(--warn-bg); color: var(--warn-ink); border-radius: 12px; padding: 10px 14px; margin-bottom: 16px; font-size: 14px; display: none; }
+  .banner.show { display: block; }
+
+  .hero {
+    background: var(--card); border: 1px solid var(--line); border-radius: 20px;
+    padding: 22px 22px 20px; margin-bottom: 14px; position: relative; overflow: hidden;
+  }
+  .hero::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 5px; background: var(--feed); }
+  .label { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; }
+  .hero .ago { font-size: 56px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; margin: 6px 0 6px; font-variant-numeric: tabular-nums; }
+  .hero .sub { font-size: 17px; color: var(--muted); }
+  .hero .sub b { color: var(--ink); font-weight: 600; }
+  .running { display: inline-block; font-size: 12px; font-weight: 700; color: #fff; background: var(--feed); border-radius: 999px; padding: 2px 8px; margin-left: 8px; vertical-align: 3px; letter-spacing: 0.04em; }
+
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 26px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; position: relative; overflow: hidden; }
+  .card::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--c, var(--accent)); }
+  .card .ago { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
+  .card .sub { font-size: 14px; color: var(--muted); }
+  .card.diaper { --c: var(--diaper); }
+  .card.pump { --c: var(--pump); }
+  .card.nurse { --c: var(--nurse); }
+
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0 0 10px; font-weight: 600; }
+  .today { background: var(--card); border: 1px solid var(--line); border-radius: 16px; display: grid; grid-template-columns: repeat(4, 1fr); }
+  .stat { padding: 16px; border-right: 1px solid var(--line); }
+  .stat:last-child { border-right: 0; }
+  .stat .n { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .stat .n small { font-size: 15px; font-weight: 600; color: var(--muted); margin-left: 2px; }
+  .stat .k { font-size: 14px; color: var(--muted); }
+  .stat .x { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+  .err { text-align: center; padding: 60px 16px; color: var(--muted); }
+  .err b { display: block; color: var(--ink); font-size: 18px; margin-bottom: 6px; }
+
+  @media (max-width: 600px) {
+    h1 { font-size: 26px; }
+    .hero .ago { font-size: 44px; }
+    .grid { grid-template-columns: 1fr; gap: 10px; }
+    .card { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 14px 16px 14px 20px; }
+    .card::before { inset: 0 auto 0 0; width: 4px; height: auto; }
+    .card .ago { font-size: 22px; margin: 0; order: 2; white-space: nowrap; }
+    .card .meta { order: 1; min-width: 0; }
+    .today { grid-template-columns: repeat(2, 1fr); }
+    .stat:nth-child(2) { border-right: 0; }
+    .stat:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
+  }
+</style>
+</head>
+<body>
+<main id="app">
+  <div class="err" id="loading"><b>Loading…</b>Fetching the latest from Talli</div>
+</main>
+
+<script>
+(() => {
+  // The Talli proxy on the home NAS, reached through the Cloudflare tunnel.
+  const TALLI_API = 'https://talli.rustwell.com';
+
+  // The access token comes in the link once (?token=…). It is remembered on this device
+  // and removed from the address bar, so the plain /monitor/ URL works afterwards.
+  const params = new URLSearchParams(location.search);
+  let token = params.get('token') || '';
+  try {
+    if (token) localStorage.setItem('talliToken', token);
+    else token = localStorage.getItem('talliToken') || '';
+  } catch {}
+  if (params.has('token')) history.replaceState(null, '', location.pathname);
+  const api = TALLI_API + '/baby?token=' + encodeURIComponent(token);
+  const app = document.getElementById('app');
+  let data = null;
+  let lastFetchOk = true;
+
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function ago(at) {
+    if (!at) return '—';
+    const s = Math.max(0, Math.floor(Date.now() / 1000 - at));
+    if (s < 60) return 'just now';
+    const m = Math.floor(s / 60);
+    if (m < 60) return m + 'm ago';
+    const h = Math.floor(m / 60);
+    if (h < 24) return h + 'h ' + (m % 60) + 'm ago';
+    const d = Math.floor(h / 24);
+    return d + 'd ' + (h % 24) + 'h ago';
+  }
+
+  // "6:25 PM", "Yesterday 6:25 PM" or "Mon 6:25 PM"
+  function when(ev, tz) {
+    if (!ev?.at) return '';
+    const date = new Date(ev.at * 1000);
+    const day = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(d);
+    const today = day(new Date());
+    const yest = day(new Date(Date.now() - 86400000));
+    const t = ev.time || new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit' }).format(date);
+    if (day(date) === today) return t;
+    if (day(date) === yest) return 'Yesterday ' + t;
+    return new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: 'short' }).format(date) + ' ' + t;
+  }
+
+  function card(cls, label, ev, tz, extra) {
+    const sub = ev ? [when(ev, tz), extra].filter(Boolean).map(esc).join(' · ') : 'Nothing logged';
+    return `<div class="card ${cls}">
+      <div class="meta"><div class="label">${esc(label)}</div><div class="sub">${sub}</div></div>
+      <div class="ago" data-at="${ev?.at || ''}">${ev?.running ? 'In progress' : ago(ev?.at)}</div>
+    </div>`;
+  }
+
+  function render() {
+    if (!data) return;
+    const d = data, tz = d.timezone || undefined, t = d.today || {};
+    const f = d.last_feed;
+    const diaperKind = d.last_diaper?.type?.replace(/ diaper/i, '') || '';
+    const stale = d.stale || !lastFetchOk;
+
+    app.innerHTML = `
+      <header>
+        <h1>${esc(d.baby?.name || 'Baby')}<span class="age">${esc(d.baby?.age || '')}</span></h1>
+        <div class="updated"><span class="dot ${stale ? 'off' : ''}"></span>Updated <span data-at="${d.updated?.at || ''}" data-plain>${ago(d.updated?.at)}</span></div>
+      </header>
+      <div class="banner ${stale ? 'show' : ''}">Can't reach Talli right now — showing data from ${esc(d.updated?.time || 'earlier')}.</div>
+
+      <section class="hero">
+        <div class="label">Last feed${f?.running ? '<span class="running">IN PROGRESS</span>' : ''}</div>
+        <div class="ago" data-at="${f?.at || ''}">${f ? ago(f.at) : 'No feeds yet'}</div>
+        <div class="sub">${f ? `<b>${esc(f.type)}</b> · ${esc(when(f, tz))}${f.detail ? ' · ' + esc(f.detail) : ''}` : ''}</div>
+      </section>
+
+      <section class="grid">
+        ${card('diaper', 'Last diaper', d.last_diaper, tz, diaperKind)}
+        ${card('pump', 'Last pumping', d.last_pumping, tz)}
+        ${card('nurse', 'Last nursing', d.last_nursing, tz, d.last_nursing?.detail)}
+      </section>
+
+      <h2>Today</h2>
+      <section class="today">
+        <div class="stat"><div class="n">${t.feeds ?? 0}</div><div class="k">Feeds</div>
+          <div class="x">${t.bottles ?? 0} bottle · ${t.nursing ?? 0} nursing</div></div>
+        <div class="stat"><div class="n">${t.bottle_oz ?? 0}<small>oz</small></div><div class="k">Bottle total</div>
+          <div class="x">${t.nursing_min ? t.nursing_min + ' min nursing' : '&nbsp;'}</div></div>
+        <div class="stat"><div class="n">${t.diapers ?? 0}</div><div class="k">Diapers</div>
+          <div class="x">${t.wet ?? 0} wet · ${t.dirty ?? 0} dirty</div></div>
+        <div class="stat"><div class="n">${t.pumped_oz ?? 0}<small>oz</small></div><div class="k">Pumped</div>
+          <div class="x">&nbsp;</div></div>
+      </section>`;
+  }
+
+  // Keep the "x ago" text ticking between fetches.
+  function tick() {
+    document.querySelectorAll('[data-at]').forEach((el) => {
+      const at = Number(el.dataset.at);
+      if (at && el.textContent !== 'In progress') el.textContent = ago(at);
+    });
+  }
+
+  async function load() {
+    try {
+      const res = await fetch(api, { cache: 'no-store' });
+      const json = await res.json();
+      if (!res.ok) throw new Error(res.status === 401 ? 'unauthorized' : (json.detail || json.error || res.status));
+      data = json; lastFetchOk = true;
+      render();
+    } catch (err) {
+      lastFetchOk = false;
+      if (data) return render();
+      app.innerHTML = err.message === 'unauthorized'
+        ? `<div class="err"><b>Needs the access token</b>Open this page once from the full link that ends in <code>?token=…</code>. This device will remember it after that.</div>`
+        : `<div class="err"><b>Couldn't load data</b>${esc(err.message)}</div>`;
+    }
+  }
+
+  load();
+  setInterval(load, 60 * 1000);
+  setInterval(tick, 15 * 1000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+})();
+</script>
+</body>
+</html>

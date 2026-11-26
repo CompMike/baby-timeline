@@ -158,3 +158,15 @@ around each word. Keep that rule if you edit the title.
   so they don't block the overlap-band tooltips underneath.
 
 No build step, no dependencies, no network calls.
+
+## Baby monitor (`/monitor/`)
+
+`monitor/index.html` is a live dashboard (last feed, diaper, pumping, today's totals)
+read from Talli. The data comes from `trmnl-talli-proxy` on the home NAS, the same
+service that feeds the TRMNL screen. It is reached through the Cloudflare tunnel at
+`https://talli.rustwell.com/baby`, and the tunnel exposes only that path. The proxy
+sends CORS headers for `https://baby.cheryleandmichael.com` only.
+
+The repo is public, so the access token (the proxy's `PROXY_TOKEN`) is never committed.
+Open `https://baby.cheryleandmichael.com/monitor/?token=…` once on each device. The page
+saves the token in that browser's localStorage and removes it from the address bar.
