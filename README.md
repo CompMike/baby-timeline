@@ -172,3 +172,13 @@ Open `https://baby.cheryleandmichael.com/monitor/#token=…` on each device. The
 the token in localStorage and keeps it in the address bar after `#`, so iOS "Add to Home
 Screen" saves it too. Home screen apps don't share Safari's storage. Text after `#` is never
 sent to GitHub. Old `?token=` links still work and are rewritten to the `#` form.
+
+### Quick add
+
+The monitor has buttons that write to Talli through the proxy's `POST /log`:
+- **Bottle:** a tap logs 3.5 oz of breast milk. Hold the button, or start sliding sideways, to change the amount in 0.5 oz steps (0.5–12 oz). Letting go logs the amount shown. Dragging well above or below the button before letting go cancels.
+- **Wet diaper** and **Dirty diaper:** a tap logs one.
+
+After each entry, the page shows an Undo button for 10 seconds. Undo calls `DELETE /log/<id>`, and the proxy only accepts it for entries the page added in the last 15 minutes. Entries made here show the channel "Baby Monitor web" in Talli.
+
+The same file is copied to the NAS as the LAN page (`public/index.html` in trmnl-talli-proxy). It picks the API address from the hostname. After editing it, copy it there too.

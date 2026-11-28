@@ -20,10 +20,14 @@
     --accent: #c2673f;
     --feed: #c2673f;
     --diaper: #4f7d8c;
+    --wet: #b8930a;
+    --dirty: #b5561f;
     --pump: #7c6aa6;
     --nurse: #a8576f;
     --warn-bg: #fbe9d7;
     --warn-ink: #8a4a17;
+    --toast-bg: #2a241d;
+    --toast-ink: #fffdf9;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
@@ -35,10 +39,14 @@
       --accent: #e08a5f;
       --feed: #e08a5f;
       --diaper: #7fb0bf;
+      --wet: #e6c13a;
+      --dirty: #e8874f;
       --pump: #a996d4;
       --nurse: #d68aa0;
       --warn-bg: #3a2a1a;
       --warn-ink: #f0bf8f;
+      --toast-bg: #f1e9df;
+      --toast-ink: #16130f;
     }
   }
   * { box-sizing: border-box; }
@@ -50,7 +58,7 @@
     -webkit-font-smoothing: antialiased;
     min-height: 100vh;
   }
-  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 40px; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 16px calc(96px + env(safe-area-inset-bottom)); }
 
   header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
   h1 { margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -0.02em; }
@@ -73,6 +81,47 @@
   .hero .sub b { color: var(--ink); font-weight: 600; }
   .running { display: inline-block; font-size: 12px; font-weight: 700; color: #fff; background: var(--feed); border-radius: 999px; padding: 2px 8px; margin-left: 8px; vertical-align: 3px; letter-spacing: 0.04em; }
 
+  /* ---- quick add ---- */
+  .quick { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .qa {
+    appearance: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer;
+    background: var(--card); border: 1.5px solid var(--line); border-radius: 16px;
+    padding: 12px 14px; min-height: 76px; position: relative; overflow: hidden;
+    display: flex; flex-direction: column; justify-content: center; gap: 2px;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+    transition: transform .08s ease, border-color .15s ease, background-color .15s ease;
+  }
+  .qa:active { transform: scale(0.98); }
+  .qa:focus-visible { outline: 2px solid var(--qc); outline-offset: 2px; }
+  .qa .plus { position: absolute; top: 10px; right: 12px; font-size: 20px; font-weight: 600; color: var(--qc); line-height: 1; }
+  .qa .t { font-weight: 700; font-size: 17px; line-height: 1.15; }
+  .qa .s { font-size: 13px; color: var(--muted); }
+  .qa.wet { --qc: var(--wet); }
+  .qa.dirty { --qc: var(--dirty); }
+  .qa.bottle { --qc: var(--feed); touch-action: none; }
+  .qa.bottle .amt { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .qa.bottle .amt small { font-size: 14px; font-weight: 600; color: var(--muted); margin-left: 2px; }
+  .qa.busy { opacity: .55; pointer-events: none; }
+  .qa.done { border-color: var(--qc); }
+
+  /* hold-and-slide state */
+  .qa.bottle .scale { display: none; }
+  .qa.bottle.adjusting { border-color: var(--feed); background: color-mix(in srgb, var(--feed) 10%, var(--card)); transform: none; }
+  .qa.bottle.adjusting { align-items: center; padding-bottom: 24px; }
+  .qa.bottle.adjusting .s:not(.hint) { display: none; }
+  .qa.bottle.adjusting .hint { color: var(--feed); font-weight: 600; }
+  .qa.bottle.adjusting .amt { font-size: 32px; }
+  .qa.bottle.adjusting .scale {
+    display: block; position: absolute; left: 0; right: 0; bottom: 8px; height: 10px;
+    background-image: repeating-linear-gradient(90deg, color-mix(in srgb, var(--feed) 55%, transparent) 0 2px, transparent 2px 22px);
+    background-position-x: var(--shift, 0px);
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent);
+            mask-image: linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent);
+  }
+  .qa.bottle.adjusting.cancel { border-style: dashed; opacity: .6; }
+  .qa.bottle.adjusting .scale::after { content: ""; position: absolute; left: 50%; top: -6px; width: 3px; height: 16px; margin-left: -1.5px; border-radius: 2px; background: var(--feed); }
+
   .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 26px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; position: relative; overflow: hidden; }
   .card::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--c, var(--accent)); }
@@ -94,9 +143,25 @@
   .err { text-align: center; padding: 60px 16px; color: var(--muted); }
   .err b { display: block; color: var(--ink); font-size: 18px; margin-bottom: 6px; }
 
+  .toast {
+    position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 10;
+    transform: translate(-50%, 140%); opacity: 0; transition: transform .25s ease, opacity .25s ease;
+    background: var(--toast-bg); color: var(--toast-ink); border-radius: 14px;
+    padding: 12px 12px 12px 16px; display: flex; align-items: center; gap: 14px;
+    width: max-content; max-width: calc(100vw - 32px); box-shadow: 0 8px 24px rgba(0,0,0,.2); font-size: 15px;
+  }
+  .toast.show { transform: translate(-50%, 0); opacity: 1; }
+  .toast button {
+    appearance: none; font: inherit; font-weight: 700; cursor: pointer; border: 0; border-radius: 10px;
+    padding: 8px 12px; background: color-mix(in srgb, var(--toast-ink) 16%, transparent); color: var(--toast-ink);
+  }
+  .toast button[hidden] { display: none; }
+
   @media (max-width: 600px) {
     h1 { font-size: 26px; }
     .hero .ago { font-size: 44px; }
+    .quick { grid-template-columns: 1fr 1fr; }
+    .qa.bottle { grid-column: 1 / -1; min-height: 84px; }
     .grid { grid-template-columns: 1fr; gap: 10px; }
     .card { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 14px 16px 14px 20px; }
     .card::before { inset: 0 auto 0 0; width: 4px; height: auto; }
@@ -106,17 +171,22 @@
     .stat:nth-child(2) { border-right: 0; }
     .stat:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
   }
+  @media (prefers-reduced-motion: reduce) {
+    .qa, .toast { transition: none; }
+  }
 </style>
 </head>
 <body>
 <main id="app">
   <div class="err" id="loading"><b>Loading…</b>Fetching the latest from Talli</div>
 </main>
+<div class="toast" id="toast" role="status" aria-live="polite"><span id="toast-msg"></span><button id="toast-undo" type="button" hidden>Undo</button></div>
 
 <script>
 (() => {
-  // The Talli proxy on the home NAS, reached through the Cloudflare tunnel.
-  const TALLI_API = 'https://talli.rustwell.com';
+  // The Talli proxy on the home NAS. The public copy (GitHub Pages) reaches it through the
+  // Cloudflare tunnel; the LAN copy is served by the proxy itself, so it uses its own origin.
+  const TALLI_API = /(^|\.)cheryleandmichael\.com$/.test(location.hostname) ? 'https://talli.rustwell.com' : '';
 
   // The access token comes in the link (#token=… or ?token=…) and is remembered on this device.
   // It is kept in the address bar as #token=… so "Add to Home Screen" saves it too: iOS home
@@ -131,12 +201,16 @@
   if (token && (params.has('token') || hash.get('token') !== token)) {
     history.replaceState(null, '', location.pathname + '#token=' + encodeURIComponent(token));
   }
-  const api = TALLI_API + '/baby?token=' + encodeURIComponent(token);
+  const url = (path) => TALLI_API + path + '?token=' + encodeURIComponent(token);
+
+  const BOTTLE_DEFAULT = 3.5, BOTTLE_MIN = 0.5, BOTTLE_MAX = 12, STEP = 0.5, PX_PER_STEP = 22, HOLD_MS = 350;
+
   const app = document.getElementById('app');
   let data = null;
   let lastFetchOk = true;
 
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const oz = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
   function ago(at) {
     if (!at) return '—';
@@ -173,6 +247,7 @@
 
   function render() {
     if (!data) return;
+    if (adjusting) return; // don't redraw under a finger mid-slide; the next refresh catches up
     const d = data, tz = d.timezone || undefined, t = d.today || {};
     const f = d.last_feed;
     const diaperKind = d.last_diaper?.type?.replace(/ diaper/i, '') || '';
@@ -181,7 +256,7 @@
     app.innerHTML = `
       <header>
         <h1>${esc(d.baby?.name || 'Baby')}<span class="age">${esc(d.baby?.age || '')}</span></h1>
-        <div class="updated"><span class="dot ${stale ? 'off' : ''}"></span>Updated <span data-at="${d.updated?.at || ''}" data-plain>${ago(d.updated?.at)}</span></div>
+        <div class="updated"><span class="dot ${stale ? 'off' : ''}"></span>Updated <span data-at="${d.updated?.at || ''}">${ago(d.updated?.at)}</span></div>
       </header>
       <div class="banner ${stale ? 'show' : ''}">Can't reach Talli right now — showing data from ${esc(d.updated?.time || 'earlier')}.</div>
 
@@ -189,6 +264,19 @@
         <div class="label">Last feed${f?.running ? '<span class="running">IN PROGRESS</span>' : ''}</div>
         <div class="ago" data-at="${f?.at || ''}">${f ? ago(f.at) : 'No feeds yet'}</div>
         <div class="sub">${f ? `<b>${esc(f.type)}</b> · ${esc(when(f, tz))}${f.detail ? ' · ' + esc(f.detail) : ''}` : ''}</div>
+      </section>
+
+      <section class="quick" aria-label="Quick add">
+        <button class="qa bottle" type="button" data-type="bottle"
+          aria-label="Log a ${oz(BOTTLE_DEFAULT)} ounce breast milk bottle. Hold and slide sideways to change the amount; arrow keys also change it.">
+          <span class="plus" aria-hidden="true">+</span>
+          <span class="amt"><span class="n">${oz(BOTTLE_DEFAULT)}</span><small>oz</small></span>
+          <span class="s"><b class="t" style="font-size:15px">Bottle</b> · Breast milk</span>
+          <span class="s hint">Tap to log · hold &amp; slide to change</span>
+          <span class="scale" aria-hidden="true"></span>
+        </button>
+        <button class="qa wet" type="button" data-type="wet"><span class="plus" aria-hidden="true">+</span><span class="t">Wet</span><span class="s">Diaper</span></button>
+        <button class="qa dirty" type="button" data-type="dirty"><span class="plus" aria-hidden="true">+</span><span class="t">Dirty</span><span class="s">Diaper</span></button>
       </section>
 
       <section class="grid">
@@ -220,7 +308,7 @@
 
   async function load() {
     try {
-      const res = await fetch(api, { cache: 'no-store' });
+      const res = await fetch(url('/baby'), { cache: 'no-store' });
       const json = await res.json();
       if (!res.ok) throw new Error(res.status === 401 ? 'unauthorized' : (json.detail || json.error || res.status));
       data = json; lastFetchOk = true;
@@ -233,6 +321,163 @@
         : `<div class="err"><b>Couldn't load data</b>${esc(err.message)}</div>`;
     }
   }
+
+  // ---- toast with undo --------------------------------------------------------
+  const toast = document.getElementById('toast');
+  const toastMsg = document.getElementById('toast-msg');
+  const toastUndo = document.getElementById('toast-undo');
+  let toastTimer = null, undoId = null;
+
+  function showToast(msg, id) {
+    toastMsg.textContent = msg;
+    undoId = id || null;
+    toastUndo.hidden = !undoId;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toast.classList.remove('show'); undoId = null; }, id ? 10000 : 3500);
+  }
+
+  toastUndo.addEventListener('click', async () => {
+    const id = undoId;
+    if (!id) return;
+    toastUndo.hidden = true;
+    toastMsg.textContent = 'Undoing…';
+    try {
+      const res = await fetch(url('/log/' + encodeURIComponent(id)), { method: 'DELETE' });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || res.status);
+      showToast('Removed');
+      load();
+    } catch (err) {
+      showToast("Couldn't undo: " + err.message);
+    }
+  });
+
+  // ---- quick add --------------------------------------------------------------
+  const LABEL = { bottle: (a) => `${oz(a)} oz bottle`, wet: () => 'Wet diaper', dirty: () => 'Dirty diaper' };
+
+  async function logEntry(btn, type, amount) {
+    btn.classList.add('busy');
+    try {
+      const res = await fetch(url('/log'), {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(type === 'bottle' ? { type, amount } : { type }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(res.status === 401 ? 'needs the access token' : (json.error || res.status));
+      showToast(`Logged ${LABEL[type](amount)} · ${json.time}`, json.id);
+      if (navigator.vibrate) navigator.vibrate(15);
+      await load();
+    } catch (err) {
+      showToast("Didn't save: " + err.message);
+    } finally {
+      btn.classList.remove('busy');
+    }
+  }
+
+  // Wet / dirty: plain taps.
+  app.addEventListener('click', (e) => {
+    const btn = e.target.closest('.qa');
+    if (!btn || btn.dataset.type === 'bottle') return;
+    logEntry(btn, btn.dataset.type);
+  });
+
+  // Bottle: tap logs the default amount. Hold (or start sliding sideways) to adjust in
+  // 0.5 oz steps; letting go logs the amount shown. Moving the finger well above or below
+  // the button before letting go cancels.
+  let adjusting = false;
+  let gesture = null;
+
+  const HINT = 'Tap to log · hold & slide to change';
+  const setHint = (btn, text) => { btn.querySelector('.hint').textContent = text; };
+
+  function setAmount(btn, amount) {
+    btn.querySelector('.amt .n').textContent = oz(amount);
+    btn.setAttribute('aria-label', `Log a ${oz(amount)} ounce breast milk bottle`);
+  }
+
+  function startAdjust(g) {
+    if (g.adjust) return;
+    g.adjust = true;
+    adjusting = true;
+    g.btn.classList.add('adjusting');
+    setHint(g.btn, 'Let go to log · slide to change');
+    if (navigator.vibrate) navigator.vibrate(10);
+  }
+
+  function endGesture(g, commit) {
+    clearTimeout(g.timer);
+    g.btn.classList.remove('adjusting', 'cancel');
+    g.btn.style.removeProperty('--shift');
+    setHint(g.btn, HINT);
+    adjusting = false;
+    gesture = null;
+    const amount = g.amount;
+    setAmount(g.btn, BOTTLE_DEFAULT);
+    if (commit) logEntry(g.btn, 'bottle', amount);
+    else if (g.adjust) showToast('Cancelled');
+  }
+
+  app.addEventListener('pointerdown', (e) => {
+    const btn = e.target.closest('.qa.bottle');
+    if (!btn || gesture || btn.classList.contains('busy')) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.preventDefault();
+    btn.setPointerCapture(e.pointerId);
+    const g = gesture = { btn, id: e.pointerId, x: e.clientX, y: e.clientY, amount: BOTTLE_DEFAULT, adjust: false, out: false };
+    g.timer = setTimeout(() => startAdjust(g), HOLD_MS);
+  });
+
+  app.addEventListener('pointermove', (e) => {
+    const g = gesture;
+    if (!g || e.pointerId !== g.id) return;
+    const dx = e.clientX - g.x;
+    if (!g.adjust && Math.abs(dx) > 10) startAdjust(g);
+    if (!g.adjust) return;
+    const steps = Math.round(dx / PX_PER_STEP);
+    const amount = Math.min(BOTTLE_MAX, Math.max(BOTTLE_MIN, BOTTLE_DEFAULT + steps * STEP));
+    if (amount !== g.amount) {
+      g.amount = amount;
+      setAmount(g.btn, amount);
+      if (navigator.vibrate) navigator.vibrate(5);
+    }
+    g.btn.style.setProperty('--shift', dx + 'px');
+    const r = g.btn.getBoundingClientRect();
+    g.out = e.clientY < r.top - 60 || e.clientY > r.bottom + 60;
+    g.btn.classList.toggle('cancel', g.out);
+    setHint(g.btn, g.out ? 'Let go to cancel' : 'Let go to log · slide to change');
+  });
+
+  app.addEventListener('pointerup', (e) => {
+    const g = gesture;
+    if (!g || e.pointerId !== g.id) return;
+    endGesture(g, !g.out);
+  });
+
+  app.addEventListener('pointercancel', (e) => {
+    const g = gesture;
+    if (g && e.pointerId === g.id) endGesture(g, false);
+  });
+
+  // Keyboard: Enter/Space logs, arrows change the amount first.
+  let keyAmount = BOTTLE_DEFAULT;
+  app.addEventListener('keydown', (e) => {
+    const btn = e.target.closest?.('.qa.bottle');
+    if (!btn) return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      const dir = (e.key === 'ArrowRight' || e.key === 'ArrowUp') ? 1 : -1;
+      keyAmount = Math.min(BOTTLE_MAX, Math.max(BOTTLE_MIN, keyAmount + dir * STEP));
+      setAmount(btn, keyAmount);
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      const amount = keyAmount;
+      keyAmount = BOTTLE_DEFAULT;
+      setAmount(btn, BOTTLE_DEFAULT);
+      logEntry(btn, 'bottle', amount);
+    }
+  });
 
   load();
   setInterval(load, 60 * 1000);
