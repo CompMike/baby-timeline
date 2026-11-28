@@ -168,5 +168,7 @@ service that feeds the TRMNL screen. It is reached through the Cloudflare tunnel
 sends CORS headers for `https://baby.cheryleandmichael.com` only.
 
 The repo is public, so the access token (the proxy's `PROXY_TOKEN`) is never committed.
-Open `https://baby.cheryleandmichael.com/monitor/?token=…` once on each device. The page
-saves the token in that browser's localStorage and removes it from the address bar.
+Open `https://baby.cheryleandmichael.com/monitor/#token=…` on each device. The page saves
+the token in localStorage and keeps it in the address bar after `#`, so iOS "Add to Home
+Screen" saves it too. Home screen apps don't share Safari's storage. Text after `#` is never
+sent to GitHub. Old `?token=` links still work and are rewritten to the `#` form.

@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#16130f" media="(prefers-color-scheme: dark)">
 <!-- Family logistics: reachable by link, but kept out of search results. -->
 <meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-title" content="Baby">
 <title>Baby Monitor</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍼</text></svg>">
 <style>
@@ -117,15 +118,19 @@
   // The Talli proxy on the home NAS, reached through the Cloudflare tunnel.
   const TALLI_API = 'https://talli.rustwell.com';
 
-  // The access token comes in the link once (?token=…). It is remembered on this device
-  // and removed from the address bar, so the plain /monitor/ URL works afterwards.
+  // The access token comes in the link (#token=… or ?token=…) and is remembered on this device.
+  // It is kept in the address bar as #token=… so "Add to Home Screen" saves it too: iOS home
+  // screen apps don't share Safari's storage. Text after # is never sent to the web server.
   const params = new URLSearchParams(location.search);
-  let token = params.get('token') || '';
+  const hash = new URLSearchParams(location.hash.slice(1));
+  let token = hash.get('token') || params.get('token') || '';
   try {
     if (token) localStorage.setItem('talliToken', token);
     else token = localStorage.getItem('talliToken') || '';
   } catch {}
-  if (params.has('token')) history.replaceState(null, '', location.pathname);
+  if (token && (params.has('token') || hash.get('token') !== token)) {
+    history.replaceState(null, '', location.pathname + '#token=' + encodeURIComponent(token));
+  }
   const api = TALLI_API + '/baby?token=' + encodeURIComponent(token);
   const app = document.getElementById('app');
   let data = null;
@@ -224,7 +229,7 @@
       lastFetchOk = false;
       if (data) return render();
       app.innerHTML = err.message === 'unauthorized'
-        ? `<div class="err"><b>Needs the access token</b>Open this page once from the full link that ends in <code>?token=…</code>. This device will remember it after that.</div>`
+        ? `<div class="err"><b>Needs the access token</b>Open this page from the full link that ends in <code>#token=…</code>, then add it to the home screen from there.</div>`
         : `<div class="err"><b>Couldn't load data</b>${esc(err.message)}</div>`;
     }
   }
